@@ -5,38 +5,31 @@ import java.time.LocalDate;
 import org.hibernate.validator.constraints.br.CPF;
 
 import br.com.boardverse.boardverse_backend.database.enums.GeneroEnum;
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Past;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-import lombok.ToString;
+import jakarta.validation.constraints.*;
+import lombok.*;
 
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@ToString
 @Builder
 public class ClienteUpdateRequestDto {
-    
+
+    @NotNull(message = "O gênero é obrigatório")
     private GeneroEnum genero;
 
+    @NotBlank(message = "O nome é obrigatório")
     private String nome;
 
+    @NotNull(message = "A data de nascimento é obrigatória")
     @Past(message = "A data de nascimento deve ser no passado")
     private LocalDate dataNascimento;
 
-    @CPF
+    @NotBlank(message = "O CPF é obrigatório")
+    @CPF(message = "O CPF digitado é inválido")
     private String cpf;
 
+    @NotBlank(message = "O e-mail é obrigatório")
     @Email(message = "O e-mail digitado é inválido")
     private String email;
-
-    private Boolean ativo;
-
 }

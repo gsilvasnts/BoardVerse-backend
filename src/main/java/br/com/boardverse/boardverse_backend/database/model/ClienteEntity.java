@@ -1,14 +1,12 @@
 package br.com.boardverse.boardverse_backend.database.model;
 
-import jakarta.persistence.*;
-import br.com.boardverse.boardverse_backend.database.enums.GeneroEnum;
-import lombok.*;
-
 import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.Set;
 
-import org.hibernate.validator.constraints.br.CPF;
+import br.com.boardverse.boardverse_backend.database.enums.GeneroEnum;
+import jakarta.persistence.*;
+import lombok.*;
 
 @Entity
 @Table(name = "cliente")
@@ -23,34 +21,43 @@ public class ClienteEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
+    @Column(nullable = false, unique = true, updatable = false)
+    private String codigo;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private GeneroEnum genero;
 
-    @Column (nullable = false)
+    @Column(nullable = false)
     private String nome;
 
-    @Column (name = "data_nascimento", nullable = false)
+    @Column(name = "data_nascimento", nullable = false)
     private LocalDate dataNascimento;
 
-    @CPF
-    @Column (nullable = false, unique = true)
+    @Column(nullable = false, unique = true)
     private String cpf;
 
-    @Column (nullable = false, unique = true)
+    @Column(nullable = false, unique = true)
     private String email;
 
-    @Column (nullable = false)
+    @Column(nullable = false)
     private String senha;
 
-    @OneToMany(mappedBy = "cliente")
+    @Column(nullable = false)
+    @Builder.Default
+    private Integer ranking = 0;
+
+    @OneToMany(mappedBy = "cliente", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
     private Set<TelefoneEntity> telefones = new HashSet<>();
 
-    @OneToMany(mappedBy = "cliente")
+    @OneToMany(mappedBy = "cliente", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
     private Set<EnderecoEntity> enderecos = new HashSet<>();
 
-    // @OneToMany(mappedBy = "cliente")
-    // private Set<CartaoEntity> cartoes;
+    @OneToMany(mappedBy = "cliente", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
+    private Set<CartaoEntity> cartoes = new HashSet<>();
 
     private Boolean ativo;
 }

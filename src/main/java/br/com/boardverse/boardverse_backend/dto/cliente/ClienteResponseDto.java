@@ -1,55 +1,30 @@
 package br.com.boardverse.boardverse_backend.dto.cliente;
 
 import java.time.LocalDate;
-
-import org.hibernate.validator.constraints.br.CPF;
+import java.util.List;
 
 import br.com.boardverse.boardverse_backend.database.enums.GeneroEnum;
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-import lombok.ToString;
+import br.com.boardverse.boardverse_backend.dto.cartao.CartaoResponseDto;
+import br.com.boardverse.boardverse_backend.dto.endereco.EnderecoResponseDto;
+import br.com.boardverse.boardverse_backend.dto.telefone.TelefoneResponseDto;
+import lombok.*;
 
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@ToString
 @Builder
 public class ClienteResponseDto {
-
     private Integer id;
-
-    @NotNull
+    private String codigo;
     private GeneroEnum genero;
-
-    @NotBlank
     private String nome;
-
-    @NotNull
     private LocalDate dataNascimento;
-
-    @NotBlank
-    @CPF
     private String cpf;
-
-    @NotBlank
-    @Email
     private String email;
-
+    private Integer ranking;
     private Boolean ativo;
-
-    // @NotEmpty
-    // @Valid
-    // private Set<TelefoneRequest> telefones;
-
-    // @NotEmpty
-    // @Valid
-    // private Set<EnderecoRequest> enderecos;
-
+    private List<TelefoneResponseDto> telefones;
+    private List<EnderecoResponseDto> enderecos;
+    private List<CartaoResponseDto> cartoes;
 }
