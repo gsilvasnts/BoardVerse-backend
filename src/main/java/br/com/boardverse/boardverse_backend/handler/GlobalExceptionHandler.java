@@ -87,4 +87,27 @@ public class GlobalExceptionHandler {
                 .build();
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
+
+    @ExceptionHandler(br.com.boardverse.boardverse_backend.exception.ConflictException.class)
+    public ResponseEntity<ErrorResponse> handleConflict(br.com.boardverse.boardverse_backend.exception.ConflictException ex) {
+        Map<String, String> errors = new HashMap<>();
+        for (int i = 0; i < ex.getAlertas().size(); i++) {
+            errors.put("alerta" + (i + 1), ex.getAlertas().get(i));
+        }
+        ErrorResponse response = ErrorResponse.builder()
+                .message(ex.getMessage())
+                .status(HttpStatus.CONFLICT.value())
+                .errors(errors.isEmpty() ? null : errors)
+                .build();
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+    }
+
+    @ExceptionHandler(org.springframework.orm.ObjectOptimisticLockingFailureException.class)
+    public ResponseEntity<ErrorResponse> handleOptimisticLock(org.springframework.orm.ObjectOptimisticLockingFailureException ex) {
+        ErrorResponse response = ErrorResponse.builder()
+                .message("O estoque foi alterado por outra operação simultânea. Tente novamente.")
+                .status(HttpStatus.CONFLICT.value())
+                .build();
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+    }
 }
