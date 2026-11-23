@@ -21,7 +21,6 @@ public class GrupoPrecificacaoEntity {
     @Column(nullable = false, unique = true)
     private String nome;
 
-    /** Margem de lucro mínima (em %) sobre o custo. Ex.: 30 = 30%. */
     @Column(name = "margem_minima", nullable = false)
     private BigDecimal margemMinima;
 }

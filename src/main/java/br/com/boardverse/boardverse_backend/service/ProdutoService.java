@@ -1,5 +1,6 @@
 package br.com.boardverse.boardverse_backend.service;
 
+import java.math.BigDecimal;
 import java.time.Year;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -18,12 +19,15 @@ import br.com.boardverse.boardverse_backend.database.repository.CategoriaReposit
 import br.com.boardverse.boardverse_backend.database.repository.GrupoPrecificacaoRepository;
 import br.com.boardverse.boardverse_backend.database.repository.ProdutoRepository;
 import br.com.boardverse.boardverse_backend.dto.produto.GrupoPrecificacaoResponseDto;
+import br.com.boardverse.boardverse_backend.dto.produto.ProdutoFiltroDto;
 import br.com.boardverse.boardverse_backend.dto.produto.ProdutoRequestDto;
 import br.com.boardverse.boardverse_backend.dto.produto.ProdutoResponseDto;
 import br.com.boardverse.boardverse_backend.exception.BadRequestException;
 import br.com.boardverse.boardverse_backend.exception.NotFoundException;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
+
+import static br.com.boardverse.boardverse_backend.util.FiltroUtils.likeIgnoreCase;
 
 @Service
 @RequiredArgsConstructor
@@ -33,52 +37,66 @@ public class ProdutoService {
     private final CategoriaRepository categoriaRepository;
     private final GrupoPrecificacaoRepository grupoPrecificacaoRepository;
     private final ProdutoMapper produtoMapper;
+    private final EstoqueService estoqueService;
 
     @Transactional
     public ProdutoResponseDto criar(ProdutoRequestDto dto) {
         validar(dto);
-        ProdutoEntity produto = ProdutoEntity.builder().ativo(true).build();
+        ProdutoEntity produto = ProdutoEntity.builder().ativo(true).preco(BigDecimal.ZERO).build();
         preencher(produto, dto);
-        return produtoMapper.toResponseDto(produtoRepository.save(produto));
+        return toDto(produtoRepository.save(produto));
     }
 
     @Transactional(readOnly = true)
     public ProdutoResponseDto buscarPorId(Integer id) {
-        return produtoMapper.toResponseDto(buscarEntidade(id));
+        return toDto(buscarEntidade(id));
     }
 
     @Transactional(readOnly = true)
-    public List<ProdutoResponseDto> listar(String titulo, String marca, Integer categoriaId, Integer faixaEtaria,
-            Integer numeroJogadores, Boolean ativo) {
+    public List<ProdutoResponseDto> listar(ProdutoFiltroDto f) {
+        if (f.getPrecoMin() != null && f.getPrecoMax() != null && f.getPrecoMin().compareTo(f.getPrecoMax()) > 0) {
+            throw new BadRequestException("O preço mínimo do filtro não pode ser maior que o preço máximo");
+        }
         Specification<ProdutoEntity> spec = (root, query, cb) -> {
             query.distinct(true);
             List<Predicate> p = new ArrayList<>();
-            if (titulo != null && !titulo.isBlank())
-                p.add(cb.like(cb.lower(root.get("titulo")), "%" + titulo.toLowerCase() + "%"));
-            if (marca != null && !marca.isBlank())
-                p.add(cb.like(cb.lower(root.get("marca")), "%" + marca.toLowerCase() + "%"));
-            if (categoriaId != null)
-                p.add(cb.equal(root.join("categorias").get("id"), categoriaId));
-            if (faixaEtaria != null)
-                p.add(cb.lessThanOrEqualTo(root.get("faixaEtaria"), faixaEtaria));
-            if (numeroJogadores != null) {
-                p.add(cb.lessThanOrEqualTo(root.get("minJogadores"), numeroJogadores));
-                p.add(cb.greaterThanOrEqualTo(root.get("maxJogadores"), numeroJogadores));
+            if (f.getId() != null)
+                p.add(cb.equal(root.get("id"), f.getId()));
+            likeIgnoreCase(p, cb, root.get("titulo"), f.getTitulo());
+            likeIgnoreCase(p, cb, root.get("descricao"), f.getDescricao());
+            likeIgnoreCase(p, cb, root.get("edicao"), f.getEdicao());
+            likeIgnoreCase(p, cb, root.get("marca"), f.getMarca());
+            if (f.getCategoriaId() != null)
+                p.add(cb.equal(root.join("categorias").get("id"), f.getCategoriaId()));
+            if (f.getGrupoPrecificacaoId() != null)
+                p.add(cb.equal(root.get("grupoPrecificacao").get("id"), f.getGrupoPrecificacaoId()));
+            if (f.getFaixaEtaria() != null)
+                p.add(cb.lessThanOrEqualTo(root.get("faixaEtaria"), f.getFaixaEtaria()));
+            if (f.getNumeroJogadores() != null) {
+                p.add(cb.lessThanOrEqualTo(root.get("minJogadores"), f.getNumeroJogadores()));
+                p.add(cb.greaterThanOrEqualTo(root.get("maxJogadores"), f.getNumeroJogadores()));
             }
-            if (ativo != null)
-                p.add(cb.equal(root.get("ativo"), ativo));
+            if (f.getTempoPartida() != null) {
+                p.add(cb.lessThanOrEqualTo(root.get("minTempo"), f.getTempoPartida()));
+                p.add(cb.greaterThanOrEqualTo(root.get("maxTempo"), f.getTempoPartida()));
+            }
+            if (f.getPrecoMin() != null)
+                p.add(cb.greaterThanOrEqualTo(root.get("preco"), f.getPrecoMin()));
+            if (f.getPrecoMax() != null)
+                p.add(cb.lessThanOrEqualTo(root.get("preco"), f.getPrecoMax()));
+            if (f.getAtivo() != null)
+                p.add(cb.equal(root.get("ativo"), f.getAtivo()));
             return cb.and(p.toArray(new Predicate[0]));
         };
-        return produtoRepository.findAll(spec).stream().map(produtoMapper::toResponseDto).toList();
+        return produtoRepository.findAll(spec).stream().map(this::toDto).toList();
     }
 
     @Transactional
     public ProdutoResponseDto atualizar(Integer id, ProdutoRequestDto dto) {
         validar(dto);
         ProdutoEntity produto = buscarEntidade(id);
-        // TODO RN0014: validar margem mínima do grupo de precificação quando houver valor de custo (estoque).
         preencher(produto, dto);
-        return produtoMapper.toResponseDto(produtoRepository.save(produto));
+        return toDto(produtoRepository.save(produto));
     }
 
     @Transactional
@@ -115,9 +133,6 @@ public class ProdutoService {
         if (dto.getMinTempo() > dto.getMaxTempo()) {
             throw new BadRequestException("O tempo mínimo de partida não pode ser maior que o máximo");
         }
-        if (dto.getAnoLancamento() > Year.now().getValue()) {
-            throw new BadRequestException("O ano de lançamento não pode estar no futuro");
-        }
     }
 
     private void preencher(ProdutoEntity produto, ProdutoRequestDto dto) {
@@ -130,8 +145,6 @@ public class ProdutoService {
 
         produto.setTitulo(dto.getTitulo());
         produto.setDescricao(dto.getDescricao());
-        produto.setPreco(dto.getPreco());
-        produto.setAnoLancamento(dto.getAnoLancamento());
         produto.setEdicao(dto.getEdicao());
         produto.setMarca(dto.getMarca());
         Set<CategoriaEntity> categorias = new HashSet<>(encontradas);
@@ -142,6 +155,41 @@ public class ProdutoService {
         produto.setMinTempo(dto.getMinTempo());
         produto.setMaxTempo(dto.getMaxTempo());
         produto.setGrupoPrecificacao(grupo);
+        definirPreco(produto, dto);
+    }
+
+    private void definirPreco(ProdutoEntity produto, ProdutoRequestDto dto) {
+        BigDecimal maiorCusto = produto.getId() == null ? BigDecimal.ZERO : estoqueService.maiorCusto(produto.getId());
+        BigDecimal precoMinimo = EstoqueService.calcularPrecoVenda(maiorCusto, produto.getGrupoPrecificacao().getMargemMinima());
+
+        if (dto.getPreco() == null) {
+            if (maiorCusto.compareTo(BigDecimal.ZERO) > 0) {
+                produto.setPreco(precoMinimo);
+            }
+            return;
+        }
+
+        if (maiorCusto.compareTo(BigDecimal.ZERO) > 0 && dto.getPreco().compareTo(precoMinimo) < 0
+                && !Boolean.TRUE.equals(dto.getAutorizacaoGerente())) {
+            throw new BadRequestException("O preço informado (R$ " + dto.getPreco()
+                    + ") está abaixo da margem mínima do grupo de precificação (mínimo R$ " + precoMinimo
+                    + "). É necessária a autorização do gerente de vendas.");
+        }
+        produto.setPreco(dto.getPreco());
+    }
+
+    private ProdutoResponseDto toDto(ProdutoEntity produto) {
+        ProdutoResponseDto dto = produtoMapper.toResponseDto(produto);
+        dto.setSaldoDisponivel(estoqueService.saldoLivre(produto.getId()));
+        return dto;
+    }
+
+    public ProdutoEntity buscarEntidadeAtiva(Integer id) {
+        ProdutoEntity produto = buscarEntidade(id);
+        if (!Boolean.TRUE.equals(produto.getAtivo())) {
+            throw new BadRequestException("O jogo \"" + produto.getTitulo() + "\" está inativo");
+        }
+        return produto;
     }
 
     private ProdutoEntity buscarEntidade(Integer id) {

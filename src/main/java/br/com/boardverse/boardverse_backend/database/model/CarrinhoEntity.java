@@ -15,19 +15,27 @@ import lombok.*;
 @Setter
 @Builder
 public class CarrinhoEntity {
-    
-    @Id 
+
+    @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
-    @OneToOne 
-    @JoinColumn (name = "cliente_id", nullable = false, unique = true)
+    @OneToOne
+    @JoinColumn(name = "cliente_id", nullable = false, unique = true)
     private ClienteEntity cliente;
 
-    @OneToMany (mappedBy = "carrinho")
+    @OneToMany(mappedBy = "carrinho", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
     private Set<ItemCarrinhoEntity> itens = new HashSet<>();
 
-    private boolean status;
+    @Builder.Default
+    private boolean status = true;
 
     private LocalDateTime createdAt;
+
+    @Column(name = "reservado_ate")
+    private LocalDateTime reservadoAte;
+
+    @Column(name = "aviso_expiracao_enviado")
+    private Boolean avisoExpiracaoEnviado;
 }

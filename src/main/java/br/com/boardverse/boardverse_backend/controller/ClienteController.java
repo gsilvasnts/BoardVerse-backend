@@ -44,9 +44,8 @@ public class ClienteController {
             @RequestParam(required = false) String nome,
             @RequestParam(required = false) String cpf,
             @RequestParam(required = false) String email,
-            @RequestParam(required = false) String codigo,
             @RequestParam(required = false) Boolean ativo) {
-        return clienteService.listar(nome, cpf, email, codigo, ativo);
+        return clienteService.listar(nome, cpf, email, ativo);
     }
 
     @PutMapping("/{clienteId}")

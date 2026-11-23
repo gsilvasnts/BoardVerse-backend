@@ -20,7 +20,6 @@ public class ClienteMapper {
     public ClienteResponseDto toResponseDto(ClienteEntity c) {
         return ClienteResponseDto.builder()
                 .id(c.getId())
-                .codigo(c.getCodigo())
                 .genero(c.getGenero())
                 .nome(c.getNome())
                 .dataNascimento(c.getDataNascimento())

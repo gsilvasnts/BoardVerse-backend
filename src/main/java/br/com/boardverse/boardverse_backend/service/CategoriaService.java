@@ -1,7 +1,10 @@
 package br.com.boardverse.boardverse_backend.service;
 
+import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,7 +16,10 @@ import br.com.boardverse.boardverse_backend.dto.categoria.CategoriaRequestDto;
 import br.com.boardverse.boardverse_backend.dto.categoria.CategoriaResponseDto;
 import br.com.boardverse.boardverse_backend.exception.BadRequestException;
 import br.com.boardverse.boardverse_backend.exception.NotFoundException;
+import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
+
+import static br.com.boardverse.boardverse_backend.util.FiltroUtils.likeIgnoreCase;
 
 @Service
 @RequiredArgsConstructor
@@ -24,8 +30,14 @@ public class CategoriaService {
     private final CategoriaMapper categoriaMapper;
 
     @Transactional(readOnly = true)
-    public List<CategoriaResponseDto> listarTodas() {
-        return categoriaRepository.findAll().stream().map(categoriaMapper::toResponseDto).toList();
+    public List<CategoriaResponseDto> listarTodas(String nome, String descricao) {
+        Specification<CategoriaEntity> spec = (root, query, cb) -> {
+            List<Predicate> p = new ArrayList<>();
+            likeIgnoreCase(p, cb, root.get("nome"), nome);
+            likeIgnoreCase(p, cb, root.get("descricao"), descricao);
+            return cb.and(p.toArray(new Predicate[0]));
+        };
+        return categoriaRepository.findAll(spec, Sort.by("nome")).stream().map(categoriaMapper::toResponseDto).toList();
     }
 
     @Transactional(readOnly = true)

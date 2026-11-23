@@ -6,20 +6,8 @@ import java.util.HashSet;
 import java.util.Set;
 
 import br.com.boardverse.boardverse_backend.database.enums.StatusPedidoEnum;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.OneToMany;
-import jakarta.persistence.Table;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import jakarta.persistence.*;
+import lombok.*;
 
 @Entity
 @Table(name = "pedido")
@@ -34,27 +22,44 @@ public class PedidoEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
+    @ManyToOne
+    @JoinColumn(name = "cliente_id")
+    private ClienteEntity cliente;
+
+    @Embedded
+    private EnderecoPedidoEmbeddable enderecoEntrega;
+
     private BigDecimal subtotal;
 
     @Column(name = "custo_envio")
     private BigDecimal custoEnvio;
 
+    @Column(name = "valor_cupons")
+    private BigDecimal valorCupons;
+
     private BigDecimal total;
 
-    @OneToMany
-    private Set<PagamentoEntity> pagamentos;
+    @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
+    private Set<PagamentoEntity> pagamentos = new HashSet<>();
 
-    @OneToMany (mappedBy = "pedido")
+    @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
     private Set<ItemPedidoEntity> itens = new HashSet<>();
+
+    @ManyToMany
+    @JoinTable(name = "pedido_cupom",
+            joinColumns = @JoinColumn(name = "pedido_id"),
+            inverseJoinColumns = @JoinColumn(name = "cupom_id"))
+    @Builder.Default
+    private Set<CupomEntity> cupons = new HashSet<>();
 
     @Enumerated(EnumType.STRING)
     private StatusPedidoEnum status;
 
     @Column(name = "criado_em")
     private LocalDateTime criadoEm;
-    
-    // Cupom
-    // Endereco
-    // Entrega
-    // Tipo entrega
+
+    @Column(name = "atualizado_em")
+    private LocalDateTime atualizadoEm;
 }

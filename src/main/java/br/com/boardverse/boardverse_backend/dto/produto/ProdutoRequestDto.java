@@ -20,13 +20,10 @@ public class ProdutoRequestDto {
     @Size(max = 2000, message = "A descrição deve ter no máximo 2000 caracteres")
     private String descricao;
 
-    @NotNull(message = "O preço é obrigatório")
     @DecimalMin(value = "0.01", message = "O preço deve ser maior que zero")
     private BigDecimal preco;
 
-    @NotNull(message = "O ano de lançamento é obrigatório")
-    @Min(value = 1800, message = "O ano de lançamento é inválido")
-    private Integer anoLancamento;
+    private Boolean autorizacaoGerente;
 
     @NotBlank(message = "A edição é obrigatória")
     private String edicao;

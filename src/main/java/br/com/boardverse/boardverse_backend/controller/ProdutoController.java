@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.*;
 
 import br.com.boardverse.boardverse_backend.dto.produto.AlterarStatusProdutoRequestDto;
 import br.com.boardverse.boardverse_backend.dto.produto.GrupoPrecificacaoResponseDto;
+import br.com.boardverse.boardverse_backend.dto.produto.ProdutoFiltroDto;
 import br.com.boardverse.boardverse_backend.dto.produto.ProdutoRequestDto;
 import br.com.boardverse.boardverse_backend.dto.produto.ProdutoResponseDto;
 import br.com.boardverse.boardverse_backend.service.ProdutoService;
@@ -29,14 +30,8 @@ public class ProdutoController {
     }
 
     @GetMapping
-    public List<ProdutoResponseDto> listar(
-            @RequestParam(required = false) String titulo,
-            @RequestParam(required = false) String marca,
-            @RequestParam(required = false) Integer categoriaId,
-            @RequestParam(required = false) Integer faixaEtaria,
-            @RequestParam(required = false) Integer numeroJogadores,
-            @RequestParam(required = false) Boolean ativo) {
-        return produtoService.listar(titulo, marca, categoriaId, faixaEtaria, numeroJogadores, ativo);
+    public List<ProdutoResponseDto> listar(@ModelAttribute ProdutoFiltroDto filtro) {
+        return produtoService.listar(filtro);
     }
 
     @GetMapping("/{id}")

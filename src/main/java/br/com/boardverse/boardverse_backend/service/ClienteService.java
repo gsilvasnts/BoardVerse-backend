@@ -52,7 +52,6 @@ public class ClienteService {
         }
 
         ClienteEntity cliente = ClienteEntity.builder()
-                .codigo(gerarCodigo())
                 .genero(dto.getGenero())
                 .nome(dto.getNome())
                 .cpf(dto.getCpf())
@@ -80,7 +79,7 @@ public class ClienteService {
     }
 
     @Transactional(readOnly = true)
-    public List<ClienteResponseDto> listar(String nome, String cpf, String email, String codigo, Boolean ativo) {
+    public List<ClienteResponseDto> listar(String nome, String cpf, String email, Boolean ativo) {
         Specification<ClienteEntity> spec = (root, query, cb) -> {
             List<jakarta.persistence.criteria.Predicate> p = new ArrayList<>();
             if (nome != null && !nome.isBlank())
@@ -89,8 +88,6 @@ public class ClienteService {
                 p.add(cb.equal(root.get("cpf"), cpf));
             if (email != null && !email.isBlank())
                 p.add(cb.like(cb.lower(root.get("email")), "%" + email.toLowerCase() + "%"));
-            if (codigo != null && !codigo.isBlank())
-                p.add(cb.equal(root.get("codigo"), codigo));
             if (ativo != null)
                 p.add(cb.equal(root.get("ativo"), ativo));
             return cb.and(p.toArray(new jakarta.persistence.criteria.Predicate[0]));
@@ -142,7 +139,7 @@ public class ClienteService {
         ClienteEntity cliente = buscarEntidadePorId(clienteId);
         TelefoneEntity telefone = montarTelefone(cliente, dto);
         cliente.getTelefones().add(telefone);
-        clienteRepository.saveAndFlush(cliente);
+        clienteRepository.flush();
         return clienteMapper.toTelefoneDto(telefone);
     }
 
@@ -182,7 +179,7 @@ public class ClienteService {
         ClienteEntity cliente = buscarEntidadePorId(clienteId);
         EnderecoEntity endereco = montarEndereco(cliente, dto);
         cliente.getEnderecos().add(endereco);
-        clienteRepository.saveAndFlush(cliente);
+        clienteRepository.flush();
         return clienteMapper.toEnderecoDto(endereco);
     }
 
@@ -238,7 +235,7 @@ public class ClienteService {
             cliente.getCartoes().forEach(c -> c.setPreferencial(false));
         }
         cliente.getCartoes().add(cartao);
-        clienteRepository.saveAndFlush(cliente);
+        clienteRepository.flush();
         return clienteMapper.toCartaoDto(cartao);
     }
 
@@ -270,14 +267,11 @@ public class ClienteService {
         ClienteEntity cliente = buscarEntidadePorId(clienteId);
         CartaoEntity cartao = buscarCartao(cliente, cartaoId);
         cliente.getCartoes().remove(cartao);
-        // RF0027: havendo cartões, um deve ser o preferencial
         if (cartao.isPreferencial() && !cliente.getCartoes().isEmpty()) {
             cliente.getCartoes().stream().findFirst().ifPresent(c -> c.setPreferencial(true));
         }
         clienteRepository.save(cliente);
     }
-
-    // ---------------------------------------------------------------- Helpers
 
     public void validarEnderecos(java.util.Set<EnderecoEntity> enderecos) {
         boolean possuiCobranca = enderecos.stream().anyMatch(e -> e.getTipoEndereco() == TipoEnderecoEnum.COBRANCA);
@@ -295,9 +289,25 @@ public class ClienteService {
         }
     }
 
-    private ClienteEntity buscarEntidadePorId(Integer clienteId) {
+    public ClienteEntity buscarEntidadePorId(Integer clienteId) {
         return clienteRepository.findById(clienteId)
                 .orElseThrow(() -> new NotFoundException("Cliente não encontrado"));
+    }
+
+    public EnderecoEntity buscarEnderecoDoCliente(ClienteEntity cliente, Integer enderecoId) {
+        return buscarEndereco(cliente, enderecoId);
+    }
+
+    public CartaoEntity buscarCartaoDoCliente(ClienteEntity cliente, Integer cartaoId) {
+        return buscarCartao(cliente, cartaoId);
+    }
+
+    public EnderecoEntity montarEnderecoAvulso(ClienteEntity cliente, EnderecoRequestDto dto) {
+        return montarEndereco(cliente, dto);
+    }
+
+    public CartaoEntity montarCartaoAvulso(ClienteEntity cliente, CartaoRequestDto dto) {
+        return montarCartao(cliente, dto);
     }
 
     private EnderecoEntity buscarEndereco(ClienteEntity cliente, Integer enderecoId) {
@@ -308,10 +318,6 @@ public class ClienteService {
     private CartaoEntity buscarCartao(ClienteEntity cliente, Integer cartaoId) {
         return cliente.getCartoes().stream().filter(c -> c.getId().equals(cartaoId)).findFirst()
                 .orElseThrow(() -> new NotFoundException("Cartão não encontrado"));
-    }
-
-    private String gerarCodigo() {
-        return "CLI-" + UUID.randomUUID().toString().replace("-", "").substring(0, 10).toUpperCase();
     }
 
     private TelefoneEntity montarTelefone(ClienteEntity cliente, TelefoneRequestDto dto) {
@@ -344,7 +350,6 @@ public class ClienteService {
     private CartaoEntity montarCartao(ClienteEntity cliente, CartaoRequestDto dto) {
         BandeiraCartaoEntity bandeira = bandeiraCartaoRepository.findById(dto.getBandeiraId())
                 .orElseThrow(() -> new BadRequestException("Bandeira de cartão não permitida"));
-        // CVV é validado no DTO e propositalmente não é armazenado.
         return CartaoEntity.builder()
                 .numero(dto.getNumero())
                 .nomeImpresso(dto.getNomeImpresso())
@@ -355,7 +360,6 @@ public class ClienteService {
                 .build();
     }
 
-    /** RF0027: havendo cartões, exatamente um deve ser preferencial. */
     private void normalizarCartaoPreferencial(ClienteEntity cliente) {
         long preferenciais = cliente.getCartoes().stream().filter(CartaoEntity::isPreferencial).count();
         if (preferenciais > 1) {

@@ -21,8 +21,9 @@ public class CategoriaController {
     private final CategoriaService categoriaService;
 
     @GetMapping
-    public List<CategoriaResponseDto> listar() {
-        return categoriaService.listarTodas();
+    public List<CategoriaResponseDto> listar(@RequestParam(required = false) String nome,
+            @RequestParam(required = false) String descricao) {
+        return categoriaService.listarTodas(nome, descricao);
     }
 
     @GetMapping("/{id}")

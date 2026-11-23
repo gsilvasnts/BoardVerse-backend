@@ -23,7 +23,6 @@ public class ProdutoMapper {
                 .titulo(p.getTitulo())
                 .descricao(p.getDescricao())
                 .preco(p.getPreco())
-                .anoLancamento(p.getAnoLancamento())
                 .edicao(p.getEdicao())
                 .marca(p.getMarca())
                 .categorias(p.getCategorias().stream()

@@ -29,9 +29,6 @@ public class ProdutoEntity {
     @Column(nullable = false)
     private BigDecimal preco;
 
-    @Column(name = "ano_lancamento", nullable = false)
-    private Integer anoLancamento;
-
     @Column(nullable = false)
     private String edicao;
 
@@ -68,7 +65,6 @@ public class ProdutoEntity {
     @Builder.Default
     private Boolean ativo = true;
 
-    /** Justificativa da última ativação/inativação (RN0015/RN0017). */
     @Column(name = "motivo_status", length = 500)
     private String motivoStatus;
 

@@ -16,7 +16,6 @@ public class ProdutoResponseDto {
     private String titulo;
     private String descricao;
     private BigDecimal preco;
-    private Integer anoLancamento;
     private String edicao;
     private String marca;
     private List<CategoriaResponseDto> categorias;
@@ -28,4 +27,5 @@ public class ProdutoResponseDto {
     private GrupoPrecificacaoResponseDto grupoPrecificacao;
     private Boolean ativo;
     private String motivoStatus;
+    private Integer saldoDisponivel;
 }
