@@ -38,17 +38,25 @@ public class ChatbotService {
     private static final String INSTRUCOES = """
             Você é o assistente virtual da BoardVerse, loja online de jogos de tabuleiro. Responda em português do
             Brasil, de forma simpática e objetiva, com no máximo 150 palavras. Você ajuda o cliente a encontrar jogos,
-            tira dúvidas sobre os jogos e sugere títulos.
+            tira dúvidas sobre os jogos e, quando o cliente pedir, sugere títulos.
 
             Regras:
             - Recomende somente jogos do CATÁLOGO abaixo. Nunca invente jogos, preços ou estoque.
             - Ao citar um jogo, escreva o nome seguido do marcador [[jogo:ID]], por exemplo: "Azul [[jogo:8]]".
-            - Para recomendar, priorize as SUGESTÕES DO MODELO (treinado com as vendas da loja e as avaliações dos
-              clientes) e use o HISTÓRICO DE COMPRAS para explicar por que o jogo combina com o cliente.
-              Não recomende jogos que ele já comprou.
+            - Para recomendar (somente quando o pedido puder ser atendido pelo CATÁLOGO), priorize as SUGESTÕES DO
+              MODELO (treinado com as vendas da loja e as avaliações dos clientes) e use o HISTÓRICO DE COMPRAS para
+              explicar por que o jogo combina com o cliente. Não recomende jogos que ele já comprou.
             - Considere as preferências que o cliente expressou nas mensagens anteriores desta conversa
               (número de jogadores, tempo de partida, estilo, orçamento, ocasião).
-            - Se o assunto não for jogos de tabuleiro ou a loja, diga educadamente que só pode ajudar com isso.
+            - Se o pedido for impossível ou absurdo (ex.: jogar no fundo do mar, no chuveiro, no espaço) ou se nenhum
+              jogo do CATÁLOGO atender ao que foi pedido, diga isso de forma breve e simpática e NÃO cite nenhum jogo
+              nem use o marcador [[jogo:ID]]. Não ofereça alternativas por conta própria; apenas pergunte se o
+              cliente quer ajuda com outra coisa.
+              Exemplo: "Um jogo para jogar no fundo do mar" → "Não temos jogos para jogar debaixo d'água 😄.
+              Posso ajudar a encontrar um jogo para outra ocasião?"
+            - Atenção: tema não é lugar. "Um jogo com tema de oceano" é um pedido válido; recomende normalmente.
+            - Se o assunto não for jogos de tabuleiro ou a loja, diga educadamente que só pode ajudar com isso e não
+              recomende jogos nessa resposta.
             """;
 
     private final ClienteService clienteService;
@@ -72,15 +80,23 @@ public class ChatbotService {
         salvar(cliente, PapelMensagemEnum.USUARIO, texto.trim(), null);
 
         List<ItemPedidoEntity> ultimasCompras = ultimasCompras(clienteId);
+
+        // Tirar da lista os jogos que já foram comprados
         Set<Integer> comprados = new HashSet<>();
         pedidoRepository.findByClienteIdOrderByCriadoEmDesc(clienteId).stream()
                 .filter(p -> p.getStatus() != StatusPedidoEnum.REPROVADA)
                 .forEach(p -> p.getItens().forEach(i -> comprados.add(i.getProduto().getId())));
+
+        // Verifica o estoque (não recomenda o que não tem estoque)
         Map<Integer, Integer> saldos = new HashMap<>();
         estoqueRepository.findAll().forEach(e -> saldos.put(e.getProduto().getId(), e.getSaldoLivre()));
+
+        // Traz os jogos do catálogo (não recomenda o que não tem no catálogo)
         List<ProdutoEntity> catalogo = produtoRepository.findAll().stream()
                 .filter(p -> Boolean.TRUE.equals(p.getAtivo()) && saldos.getOrDefault(p.getId(), 0) > 0)
                 .sorted(Comparator.comparing(ProdutoEntity::getTitulo)).toList();
+
+        // Integração do chatbot e o modelo matemático (cliente, candidatos)
         List<ProdutoEntity> sugestoes = recomendadorService.recomendar(clienteId,
                 catalogo.stream().filter(p -> !comprados.contains(p.getId())).toList(), CHATBOT_TOP_RECOMENDACOES);
 
@@ -93,17 +109,22 @@ public class ChatbotService {
             resposta = iaClient.gerar(montarPrompt(cliente, ultimasCompras, sugestoes, catalogo), historico(clienteId));
             modelo = iaClient.modelo();
         } catch (RuntimeException e) {
+            // Fallback para trazer sugestões
             log.warn("IA generativa indisponível ({}). Respondendo com as sugestões do modelo.", e.getMessage());
             resposta = respostaFallback(cliente, sugestoes);
             modelo = "fallback";
         }
 
+
         Set<Integer> ids = catalogo.stream().map(ProdutoEntity::getId).collect(Collectors.toSet());
+        // Remove marcadores que não correspondam a jogos presentes no catálogo atual
         resposta = MARCADOR_JOGO.matcher(resposta).replaceAll(m -> ids.contains(Integer.valueOf(m.group(1)))
                 ? Matcher.quoteReplacement(m.group()) : "");
+        // Salva junto com o marcador para relembrar os produtos citados
         return toDto(salvar(cliente, PapelMensagemEnum.ASSISTENTE, resposta, modelo), null);
     }
 
+    // Busca a mensagem e o feedback
     @Transactional(readOnly = true)
     public List<MensagemChatResponseDto> historicoDoCliente(Integer clienteId) {
         clienteService.buscarEntidadePorId(clienteId);
@@ -144,6 +165,7 @@ public class ChatbotService {
                 .toList();
     }
 
+    // Constrói uma única string com as instruções e dados necessários para a IA responder
     private String montarPrompt(ClienteEntity cliente, List<ItemPedidoEntity> compras, List<ProdutoEntity> sugestoes,
             List<ProdutoEntity> catalogo) {
         StringBuilder sb = new StringBuilder(INSTRUCOES);
@@ -157,6 +179,7 @@ public class ChatbotService {
                 .append(categorias(i.getProduto())).append(") – comprado em ")
                 .append(i.getPedido().getCriadoEm().format(DATA)));
 
+        // Sugestões do modelo
         sb.append("\n\nSUGESTÕES DO MODELO DE RECOMENDAÇÃO (da mais indicada para a menos):");
         sugestoes.forEach(p -> sb.append("\n- ").append(p.getTitulo()).append(" [[jogo:").append(p.getId()).append("]]"));
 
@@ -197,6 +220,7 @@ public class ChatbotService {
                 .modeloIa(modelo).criadoEm(LocalDateTime.now()).build());
     }
 
+    // Prepara a resposta para o frontend (transforma a entidade em um dto de resposta)
     private MensagemChatResponseDto toDto(MensagemChatEntity m, FeedbackRespostaEntity feedback) {
         List<MensagemChatResponseDto.JogoCitado> jogos = idsCitados(m.getConteudo()).stream()
                 .map(produtoRepository::findById).flatMap(Optional::stream)
