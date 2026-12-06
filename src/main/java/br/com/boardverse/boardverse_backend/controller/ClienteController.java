@@ -41,11 +41,12 @@ public class ClienteController {
 
     @GetMapping
     public List<ClienteResponseDto> listar(
+            @RequestParam(required = false) Integer id,
             @RequestParam(required = false) String nome,
             @RequestParam(required = false) String cpf,
             @RequestParam(required = false) String email,
             @RequestParam(required = false) Boolean ativo) {
-        return clienteService.listar(nome, cpf, email, ativo);
+        return clienteService.listar(id, nome, cpf, email, ativo);
     }
 
     @PutMapping("/{clienteId}")
