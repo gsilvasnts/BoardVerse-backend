@@ -4,7 +4,10 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,6 +20,7 @@ import br.com.boardverse.boardverse_backend.database.model.FornecedorEntity;
 import br.com.boardverse.boardverse_backend.database.model.ProdutoEntity;
 import br.com.boardverse.boardverse_backend.database.repository.EntradaEstoqueRepository;
 import br.com.boardverse.boardverse_backend.database.repository.EstoqueRepository;
+import br.com.boardverse.boardverse_backend.database.repository.EstoqueRepository.SaldoProduto;
 import br.com.boardverse.boardverse_backend.database.repository.ProdutoRepository;
 import br.com.boardverse.boardverse_backend.dto.estoque.EntradaEstoqueRequestDto;
 import br.com.boardverse.boardverse_backend.dto.estoque.EntradaEstoqueResponseDto;
@@ -52,6 +56,15 @@ public class EstoqueService {
     @Transactional(readOnly = true)
     public int saldoLivre(Integer produtoId) {
         return estoqueRepository.findByProdutoId(produtoId).map(EstoqueEntity::getSaldoLivre).orElse(0);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Integer, Integer> saldosLivres(Collection<Integer> produtoIds) {
+        if (produtoIds.isEmpty()) {
+            return Map.of();
+        }
+        return estoqueRepository.saldosLivres(produtoIds).stream()
+                .collect(Collectors.toMap(SaldoProduto::getProdutoId, SaldoProduto::getSaldo));
     }
 
     @Transactional(readOnly = true)
