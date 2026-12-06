@@ -2,14 +2,26 @@ spring:
   application:
     name: boardverse-backend
   datasource:
-    url: exemplo
-    username: exemplo
-    password: exemplo
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  config:
+    import: optional:file:.env[.properties]
   jpa:
+    open-in-view: false
     hibernate:
       ddl-auto: update
-    show-sql: true
+    show-sql: false
     properties:
       hibernate:
-        format_sql: true
+        format_sql: false
+        default_batch_fetch_size: 50
     database-platform: org.hibernate.dialect.PostgreSQLDialect
+boardverse:
+  ia:
+    base-url: ${IA_BASE_URL:https://generativelanguage.googleapis.com/v1beta/openai}
+    api-key: ${GEMINI_API_KEY:}
+    modelo: ${IA_MODELO:gemini-3.5-flash-lite}
+    timeout-segundos: 30
+    max-tokens: 4096
+    esforco-raciocinio: minimal
