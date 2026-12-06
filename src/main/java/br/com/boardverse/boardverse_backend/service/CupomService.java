@@ -28,6 +28,8 @@ public class CupomService {
     private final CupomRepository cupomRepository;
     private final CupomMapper cupomMapper;
 
+    private static final String PREFIXO_TROCO = "Troco do pedido #";
+
     @Transactional
     public CupomResponseDto criarPromocional(CupomPromocionalRequestDto dto) {
         if (cupomRepository.existsByCodigoIgnoreCase(dto.getCodigo())) {
@@ -117,9 +119,17 @@ public class CupomService {
 
     @Transactional
     public CupomEntity gerarCupomTroco(ClienteEntity cliente, BigDecimal valor, PedidoEntity pedidoOrigem) {
-        CupomEntity cupom = gerarCupomTroca(cliente, valor, pedidoOrigem, "Troco do pedido #" + pedidoOrigem.getId());
+        CupomEntity cupom = gerarCupomTroca(cliente, valor, pedidoOrigem, PREFIXO_TROCO + pedidoOrigem.getId());
         cupom.setAtivo(false);
         return cupomRepository.save(cupom);
+    }
+
+    @Transactional(readOnly = true)
+    public CupomEntity buscarTroco(Integer pedidoId) {
+        return cupomRepository.findByPedidoOrigemId(pedidoId).stream()
+                .filter(c -> c.getNome() != null && c.getNome().startsWith(PREFIXO_TROCO))
+                .findFirst()
+                .orElse(null);
     }
 
     @Transactional

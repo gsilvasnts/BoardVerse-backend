@@ -79,9 +79,11 @@ public class ClienteService {
     }
 
     @Transactional(readOnly = true)
-    public List<ClienteResponseDto> listar(String nome, String cpf, String email, Boolean ativo) {
+    public List<ClienteResponseDto> listar(Integer id, String nome, String cpf, String email, Boolean ativo) {
         Specification<ClienteEntity> spec = (root, query, cb) -> {
             List<jakarta.persistence.criteria.Predicate> p = new ArrayList<>();
+            if (id != null)
+                p.add(cb.equal(root.get("id"), id));
             if (nome != null && !nome.isBlank())
                 p.add(cb.like(cb.lower(root.get("nome")), "%" + nome.toLowerCase() + "%"));
             if (cpf != null && !cpf.isBlank())

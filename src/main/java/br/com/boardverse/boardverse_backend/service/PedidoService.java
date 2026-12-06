@@ -108,7 +108,7 @@ public class PedidoService {
 
     @Transactional(readOnly = true)
     public PedidoResponseDto buscarPorId(Integer pedidoId) {
-        return pedidoMapper.toResponseDto(buscarEntidade(pedidoId));
+        return paraDto(buscarEntidade(pedidoId));
     }
 
     @Transactional(readOnly = true)
@@ -132,7 +132,7 @@ public class PedidoService {
         pedido.getItens().forEach(i -> estoqueService.baixar(i.getProduto(), i.getQuantidade()));
         cupomService.liberarTroco(pedido);
         notificacaoService.notificar(pedido.getCliente(), "O pagamento do pedido #" + pedido.getId() + " foi APROVADO.");
-        return pedidoMapper.toResponseDto(pedidoRepository.save(pedido));
+        return paraDto(pedidoRepository.save(pedido));
     }
 
     @Transactional
@@ -143,7 +143,7 @@ public class PedidoService {
         cupomService.estornar(pedido);
         notificacaoService.notificar(pedido.getCliente(), "O pagamento do pedido #" + pedido.getId()
                 + " foi REPROVADO. Os cupons de troca utilizados foram devolvidos à sua conta.");
-        return pedidoMapper.toResponseDto(pedidoRepository.save(pedido));
+        return paraDto(pedidoRepository.save(pedido));
     }
 
     @Transactional
@@ -151,7 +151,7 @@ public class PedidoService {
         PedidoEntity pedido = buscarEntidade(pedidoId);
         alterarStatus(pedido, StatusPedidoEnum.EM_TRANSPORTE);
         notificacaoService.notificar(pedido.getCliente(), "O pedido #" + pedido.getId() + " está EM TRANSPORTE.");
-        return pedidoMapper.toResponseDto(pedidoRepository.save(pedido));
+        return paraDto(pedidoRepository.save(pedido));
     }
 
     @Transactional
@@ -159,7 +159,7 @@ public class PedidoService {
         PedidoEntity pedido = buscarEntidade(pedidoId);
         alterarStatus(pedido, StatusPedidoEnum.ENTREGUE);
         notificacaoService.notificar(pedido.getCliente(), "O pedido #" + pedido.getId() + " foi ENTREGUE.");
-        return pedidoMapper.toResponseDto(pedidoRepository.save(pedido));
+        return paraDto(pedidoRepository.save(pedido));
     }
 
     public void alterarStatus(PedidoEntity pedido, StatusPedidoEnum destino) {
@@ -169,6 +169,11 @@ public class PedidoService {
         }
         pedido.setStatus(destino);
         pedido.setAtualizadoEm(LocalDateTime.now());
+    }
+
+    // Resposta de um pedido com o cupom de troco (RN0036), que não fica na entidade do pedido
+    private PedidoResponseDto paraDto(PedidoEntity pedido) {
+        return pedidoMapper.toResponseDto(pedido, cupomService.buscarTroco(pedido.getId()));
     }
 
     public PedidoEntity buscarEntidade(Integer pedidoId) {

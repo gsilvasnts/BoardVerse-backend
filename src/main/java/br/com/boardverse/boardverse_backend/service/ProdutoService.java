@@ -5,6 +5,7 @@ import java.time.Year;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.springframework.data.jpa.domain.Specification;
@@ -88,7 +89,10 @@ public class ProdutoService {
                 p.add(cb.equal(root.get("ativo"), f.getAtivo()));
             return cb.and(p.toArray(new Predicate[0]));
         };
-        return produtoRepository.findAll(spec).stream().map(this::toDto).toList();
+        List<ProdutoEntity> produtos = produtoRepository.findAll(spec);
+        Map<Integer, Integer> saldos = estoqueService.saldosLivres(
+                produtos.stream().map(ProdutoEntity::getId).toList());
+        return produtos.stream().map(p -> toDto(p, saldos.getOrDefault(p.getId(), 0))).toList();
     }
 
     @Transactional
@@ -179,8 +183,12 @@ public class ProdutoService {
     }
 
     private ProdutoResponseDto toDto(ProdutoEntity produto) {
+        return toDto(produto, estoqueService.saldoLivre(produto.getId()));
+    }
+
+    private ProdutoResponseDto toDto(ProdutoEntity produto, int saldoDisponivel) {
         ProdutoResponseDto dto = produtoMapper.toResponseDto(produto);
-        dto.setSaldoDisponivel(estoqueService.saldoLivre(produto.getId()));
+        dto.setSaldoDisponivel(saldoDisponivel);
         return dto;
     }
 
