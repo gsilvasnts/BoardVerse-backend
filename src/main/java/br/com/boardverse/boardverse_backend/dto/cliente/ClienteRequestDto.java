@@ -1,30 +1,25 @@
 package br.com.boardverse.boardverse_backend.dto.cliente;
 
 import java.time.LocalDate;
+import java.util.List;
 
 import org.hibernate.validator.constraints.br.CPF;
 
 import br.com.boardverse.boardverse_backend.database.enums.GeneroEnum;
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-import lombok.ToString;
+import br.com.boardverse.boardverse_backend.dto.cartao.CartaoRequestDto;
+import br.com.boardverse.boardverse_backend.dto.endereco.EnderecoRequestDto;
+import br.com.boardverse.boardverse_backend.dto.telefone.TelefoneRequestDto;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import lombok.*;
 
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@ToString
+@ToString(exclude = { "senha", "confirmarSenha" })
 @Builder
 public class ClienteRequestDto {
-
-    private Integer id;
 
     @NotNull(message = "O gênero é obrigatório")
     private GeneroEnum genero;
@@ -33,6 +28,7 @@ public class ClienteRequestDto {
     private String nome;
 
     @NotNull(message = "A data de nascimento é obrigatória")
+    @Past(message = "A data de nascimento deve ser no passado")
     private LocalDate dataNascimento;
 
     @NotBlank(message = "O CPF é obrigatório")
@@ -47,15 +43,17 @@ public class ClienteRequestDto {
     @Pattern(regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*[^a-zA-Z0-9]).{8,}$", message = "A senha deve ter pelo menos 8 caracteres, uma letra maiúscula, uma letra minúscula e um caractere especial")
     private String senha;
 
-    @NotNull(message = "O status é obrigatório")
-    private Boolean ativo;
+    @NotBlank(message = "A confirmação de senha é obrigatória")
+    private String confirmarSenha;
 
-    // @NotEmpty
-    // @Valid
-    // private Set<TelefoneRequest> telefones;
+    @NotEmpty(message = "Informe ao menos um telefone")
+    @Valid
+    private List<TelefoneRequestDto> telefones;
 
-    // @NotEmpty
-    // @Valid
-    // private Set<EnderecoRequest> enderecos;
+    @NotEmpty(message = "Informe ao menos um endereço de cobrança, um de entrega e o endereço residencial")
+    @Valid
+    private List<EnderecoRequestDto> enderecos;
 
+    @Valid
+    private List<CartaoRequestDto> cartoes;
 }

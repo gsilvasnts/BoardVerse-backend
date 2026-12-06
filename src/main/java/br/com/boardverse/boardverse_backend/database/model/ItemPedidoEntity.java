@@ -13,22 +13,30 @@ import lombok.*;
 @Setter
 @Builder
 public class ItemPedidoEntity {
-    
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
-    @ManyToOne 
-    @JoinColumn (name = "pedido_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "pedido_id", nullable = false)
     private PedidoEntity pedido;
 
-    @ManyToOne 
-    @JoinColumn (name = "produto_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "produto_id", nullable = false)
     private ProdutoEntity produto;
 
-    @Column (nullable = false)
+    @Column(nullable = false)
     private Integer quantidade;
 
-    @Column (name = "preco_unitario", nullable = false)
+    @Column(name = "preco_unitario", nullable = false)
     private BigDecimal precoUnitario;
+
+    @Column(name = "quantidade_trocada")
+    @Builder.Default
+    private Integer quantidadeTrocada = 0;
+
+    public int getQuantidadeDisponivelParaTroca() {
+        return quantidade - (quantidadeTrocada == null ? 0 : quantidadeTrocada);
+    }
 }

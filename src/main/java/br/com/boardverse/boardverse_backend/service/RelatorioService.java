@@ -3,6 +3,7 @@ package br.com.boardverse.boardverse_backend.service;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,12 +24,20 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class RelatorioService {
 
+    private static final int MAX_MESES_ANALISE = 24;
+
     private final ItemPedidoRepository itemPedidoRepository;
     private final CategoriaRepository categoriaRepository;
 
     public VendasMensaisResponseDto consultar(LocalDate inicio, LocalDate fim, List<Integer> categoriasIds) {
         if (fim.isBefore(inicio)) {
             throw new BadRequestException("A data de fim não pode ser anterior à data de início");
+        }
+
+        long meses = ChronoUnit.MONTHS.between(YearMonth.from(inicio), YearMonth.from(fim)) + 1;
+        if (meses > MAX_MESES_ANALISE) {
+            throw new BadRequestException("O período de análise deve ter no máximo " + MAX_MESES_ANALISE
+                    + " meses (informado: " + meses + " meses)");
         }
 
         if (categoriasIds == null || categoriasIds.isEmpty()) {
@@ -42,7 +51,7 @@ public class RelatorioService {
         }
 
         var linhas = itemPedidoRepository.somarVendasMensaisPorCategoria(
-                StatusPedidoEnum.ENTREGUE,
+                StatusPedidoEnum.STATUS_VENDA_VALIDA,
                 inicio.atStartOfDay(),
                 fim.plusDays(1).atStartOfDay(),
                 categoriasIds);

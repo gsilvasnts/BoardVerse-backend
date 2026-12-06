@@ -28,7 +28,7 @@ public class TelefoneEntity {
     @Column(nullable = false)
     private String numero;
     
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "cliente_id", nullable = false)
     private ClienteEntity cliente;
 }

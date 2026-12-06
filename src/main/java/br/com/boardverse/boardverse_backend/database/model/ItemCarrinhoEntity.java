@@ -11,19 +11,26 @@ import lombok.*;
 @Setter
 @Builder
 public class ItemCarrinhoEntity {
-    
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
-    @ManyToOne  
-    @Column(name = "carrinho_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "carrinho_id", nullable = false)
     private CarrinhoEntity carrinho;
 
-    @ManyToOne  
-    @Column(name = "produto_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "produto_id", nullable = false)
     private ProdutoEntity produto;
 
     @Column(nullable = false)
     private Integer quantidade;
+
+    @Builder.Default
+    private Boolean expirado = false;
+
+    public boolean isExpirado() {
+        return Boolean.TRUE.equals(expirado);
+    }
 }

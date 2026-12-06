@@ -16,19 +16,19 @@ public interface ItemPedidoRepository extends JpaRepository<ItemPedidoEntity, In
     @Query("""
             SELECT new br.com.boardverse.boardverse_backend.dto.relatorio.VendaMensalCategoriaDto(
                 YEAR(p.criadoEm), MONTH(p.criadoEm), c.id, c.nome,
-                SUM(i.precoUnitario * i.quantidade))
+                SUM(i.precoUnitario * (i.quantidade - COALESCE(i.quantidadeTrocada, 0))))
             FROM ItemPedidoEntity i
                 JOIN i.pedido p
                 JOIN i.produto pr
-                JOIN pr.categoria c
-            WHERE p.status = :status
+                JOIN pr.categorias c
+            WHERE p.status IN :status
               AND p.criadoEm >= :inicio
               AND p.criadoEm < :fimExclusivo
               AND c.id IN :categoriaIds
             GROUP BY YEAR(p.criadoEm), MONTH(p.criadoEm), c.id, c.nome
             """)
     List<VendaMensalCategoriaDto> somarVendasMensaisPorCategoria(
-            @Param("status") StatusPedidoEnum status,
+            @Param("status") java.util.Collection<StatusPedidoEnum> status,
             @Param("inicio") LocalDateTime inicio,
             @Param("fimExclusivo") LocalDateTime fimExclusivo,
             @Param("categoriaIds") List<Integer> categoriaIds);
