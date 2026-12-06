@@ -21,7 +21,7 @@ public class EntradaEstoqueEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
-    @ManyToOne(optional = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "produto_id", nullable = false)
     private ProdutoEntity produto;
 
@@ -31,7 +31,7 @@ public class EntradaEstoqueEntity {
     @Column(name = "custo_unitario", nullable = false)
     private BigDecimal custoUnitario;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "fornecedor_id")
     private FornecedorEntity fornecedor;
 

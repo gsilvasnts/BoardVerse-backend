@@ -16,11 +16,11 @@ public class ItemTrocaEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
-    @ManyToOne(optional = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "solicitacao_id", nullable = false)
     private SolicitacaoTrocaEntity solicitacao;
 
-    @ManyToOne(optional = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "item_pedido_id", nullable = false)
     private ItemPedidoEntity itemPedido;
 

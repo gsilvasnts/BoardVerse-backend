@@ -25,14 +25,14 @@ public class CartaoEntity {
     @Column(nullable = false)
     private String validade;
 
-    @ManyToOne(optional = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "bandeira_id", nullable = false)
     private BandeiraCartaoEntity bandeira;
 
     @Column(nullable = false)
     private boolean preferencial;
 
-    @ManyToOne(optional = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "cliente_id", nullable = false)
     private ClienteEntity cliente;
 }

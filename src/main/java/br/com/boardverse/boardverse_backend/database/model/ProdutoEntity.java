@@ -57,7 +57,7 @@ public class ProdutoEntity {
     @Column(name = "max_tempo", nullable = false)
     private Integer maxTempo;
 
-    @ManyToOne(optional = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "grupo_precificacao_id", nullable = false)
     private GrupoPrecificacaoEntity grupoPrecificacao;
 

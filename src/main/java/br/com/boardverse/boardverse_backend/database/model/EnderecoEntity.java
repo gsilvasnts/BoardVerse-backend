@@ -42,7 +42,7 @@ public class EnderecoEntity {
     @Column(nullable = false)
     private String cep;
 
-    @ManyToOne(optional = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "cidade_id", nullable = false)
     private CidadeEntity cidade;
 
@@ -55,7 +55,7 @@ public class EnderecoEntity {
 
     private String observacoes;
 
-    @ManyToOne(optional = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "cliente_id", nullable = false)
     private ClienteEntity cliente;
 }

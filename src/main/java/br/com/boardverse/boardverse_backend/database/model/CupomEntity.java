@@ -36,7 +36,7 @@ public class CupomEntity {
     @Column(name = "tipo_cupom")
     private TipoCupomEnum tipoCupom;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "cliente_id")
     private ClienteEntity cliente;
 
@@ -46,7 +46,7 @@ public class CupomEntity {
     @Builder.Default
     private Boolean utilizado = false;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "pedido_origem_id")
     private PedidoEntity pedidoOrigem;
 

@@ -19,7 +19,7 @@ public class FeedbackRespostaEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
-    @OneToOne(optional = false)
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "mensagem_id", nullable = false, unique = true)
     private MensagemChatEntity mensagem;
 

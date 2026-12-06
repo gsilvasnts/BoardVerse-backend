@@ -22,7 +22,7 @@ public class SolicitacaoTrocaEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
-    @ManyToOne(optional = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "pedido_id", nullable = false)
     private PedidoEntity pedido;
 
@@ -47,7 +47,7 @@ public class SolicitacaoTrocaEntity {
     @Column(name = "retornou_estoque")
     private Boolean retornouEstoque;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "cupom_gerado_id")
     private CupomEntity cupomGerado;
 
