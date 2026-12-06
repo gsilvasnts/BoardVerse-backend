@@ -16,7 +16,6 @@ import lombok.*;
 @Builder
 public class ClienteResponseDto {
     private Integer id;
-    private String codigo;
     private GeneroEnum genero;
     private String nome;
     private LocalDate dataNascimento;
