@@ -40,9 +40,9 @@ public final class ParametrosSistema {
     public static final double PESO_FEEDBACK_UTIL = 0.5;
     public static final double PESO_FEEDBACK_NAO_UTIL = -0.5;
 
-    public static final long RETREINO_INTERVALO_MS = 5 * 60 * 1000L;
+    public static final long RETREINO_INTERVALO_MS = 20 * 60 * 1000L;
 
-    public static final boolean SEED_DADOS_CHATBOT = true;
+    public static final boolean SEED_DADOS_CHATBOT = false;
 
     private ParametrosSistema() {
     }
